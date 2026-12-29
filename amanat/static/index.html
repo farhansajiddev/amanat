@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Amanat fraud warnings</title>
+<meta name="description" content="Interactive demo of Amanat, a research prototype in which simulated Pakistani banks and wallets warn each other about mule accounts without revealing customers. Follow stolen money on a timeline, check a payment, and compare detection results. All data is simulated.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#fff,#1f2124);--ink:light-dark(#111,#f1f1f1);--soft:light-dark(#53565b,#a9adb3);--line:light-dark(#c3c6ca,#3a3d42);--hot:#ff4f00;--hot-ink:light-dark(#b83800,#ff8a57);--ghost:light-dark(#cfd2d6,#33363b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.w{max-width:1240px;margin:auto;padding:0 20px}h1,h2{font-weight:500;line-height:1.08;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4.6vw,48px);max-width:21em}h2{font-size:clamp(26px,3.2vw,36px);max-width:24em}p{max-width:66ch;margin:.6em 0}.soft{color:var(--soft)}
+select,button,input[type=text]{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:4px;min-height:44px;padding:0 12px;max-width:100%}
+button{background:var(--ink);color:var(--bg);border-color:var(--ink);cursor:pointer;font-weight:500;padding:0 18px}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}label{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}
+section{padding:64px 0}@media(max-width:600px){section{padding:44px 0}}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:12px 16px 12px 0;border-top:1px solid var(--line);vertical-align:top}th{font-weight:500;color:var(--soft);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:block;padding:10px 0;border-top:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{font-weight:600}.stack td::before{content:attr(data-l);display:block;font-size:13px;color:var(--soft)}.stack td:first-child::before{display:none}}
+</style></head><body>
+
+<style>
+header{padding:18px 0;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:baseline}header b{font-size:22px;font-weight:600;letter-spacing:-.02em}
+#hero{padding:22px 0 56px}.read{display:flex;flex-wrap:wrap;gap:14px 44px;margin:26px 0 14px}.read div{font-size:15px;color:var(--soft)}.read strong{display:block;font-size:clamp(28px,4vw,44px);line-height:1.05;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.02em}.read .hot strong{color:var(--hot-ink)}
+#trail{width:100%;display:block;touch-action:pan-y}#trail text{fill:var(--ink);font:13px Geist,system-ui,sans-serif}#trail .s{fill:var(--soft)}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:18px 32px;align-items:end;margin-top:8px}@media(max-width:720px){.ctl{grid-template-columns:minmax(0,1fr)}}
+input[type=range]{width:100%;height:44px;accent-color:var(--hot);margin:0}.ctl select{width:100%}
+</style>
+<div class="w"><header><b>Amanat</b><span class="soft">Research prototype. Every bank, person and payment is simulated.</span></header>
+<main id="hero"><h1 id="head"></h1>
+<div class="read" aria-live="polite"><div class="hot"><strong id="r1"></strong>can still be frozen</div><div><strong id="r2"></strong>already taken out as cash</div><div><strong id="r3"></strong>if only the first bank acts</div></div>
+<svg id="trail" role="img" aria-label="Timeline of where the stolen money is"></svg>
+<div class="ctl"><div><label for="when">Time from theft to report: <b id="whenText" style="color:var(--ink)"></b></label><input id="when" type="range" min="1" max="1000" value="204"></div>
+<div><label for="case">Reported scam</label><select id="case"></select></div></div>
+<p class="soft">Each orange bar is stolen money resting in an account, and it thins as the money moves on. The first bank sees only the top row.</p></main></div>
+
+<style>
+#check{background:#111;color:#f4f4f4}#check .soft,#check label{color:#b5b8bd}#check select,#check input{background:#222427;border-color:#4a4d52;color:#fff}#check button{background:var(--hot);border-color:var(--hot);color:#111}
+.form{display:flex;flex-wrap:wrap;gap:14px;align-items:end;margin:26px 0}.form>div{flex:1 1 230px}.form select,.form input{width:100%}
+.ans{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px 56px;border-top:1px solid #4a4d52;padding-top:26px}@media(max-width:760px){.ans{grid-template-columns:minmax(0,1fr)}}
+#verdict{font-size:clamp(36px,6vw,64px);line-height:1;font-weight:500;letter-spacing:-.03em;margin:0}#verdict.b2,#verdict.b3{color:#ff7a3d}#verdict.b1{color:#ffb38a}
+dl{margin:0}dt{font-weight:600}dd{margin:0 0 16px;color:#c9ccd1;overflow-wrap:anywhere}code{font:14px ui-monospace,Menlo,Consolas,monospace;color:#fff}
+</style>
+<section id="check"><div class="w"><h2>Check the receiver before you pay</h2><p class="soft">The payer’s bank asks the network about one account. No one else learns which account it asked about.</p>
+<form class="form" id="form"><div><label for="payee">Paying to</label><select id="payee"></select></div><div id="ownBox" hidden><label for="own">Or type any simulated account</label><input id="own" type="text" autocomplete="off" placeholder="TEZ0000123"></div><div id="bankBox" hidden><label for="bank">Paying from</label><select id="bank"></select></div><button type="submit">Check account</button></form>
+<div class="ans" aria-live="polite"><div><p id="verdict"></p><p id="advice"></p><p class="soft" id="truth"></p></div>
+<dl><dt>The three banks holding key parts saw</dt><dd>A random-looking point: <code id="s1"></code></dd><dt>The shared warning list saw</dt><dd>A request for slice <code id="s2"></code>, one of 4,096</dd><dt>The paying bank learned</dt><dd id="s3"></dd></dl></div></div></section>
+
+<style>
+.cmp{margin:30px 0 8px;display:grid;gap:18px}.cmp .n{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.track{height:34px;background:var(--ghost);position:relative}.track i{display:block;height:100%;background:var(--ink)}.track.me i{background:var(--hot)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 56px;margin-top:44px}@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}.two h3{font-size:21px;font-weight:600;line-height:1.2;margin:0}
+</style>
+<section><div class="w"><h2 id="resHead"></h2><p class="soft" id="resNote"></p><div class="cmp" id="cmp"></div>
+<div class="two"><div><h3>One dishonest bank does limited damage</h3><p id="poison"></p></div><div><h3>On someone else’s data, warnings did not help</h3><p id="sant"></p></div></div></div></section>
+
+<section style="background:var(--panel)"><div class="w"><h2>Who can see what</h2><div style="margin-top:22px"><table class="stack"><thead><tr><th>Party</th><th>Sees</th><th>Never sees</th></tr></thead><tbody>
+<tr><td>Key holders (any 3 of 5 banks)</td><td data-l="Sees">Random-looking points, and how many each bank sent</td><td data-l="Never sees">The account, CNIC or device being checked</td></tr>
+<tr><td>Shared warning list</td><td data-l="Sees">Scrambled tokens, risk levels, and which bank raised each one</td><td data-l="Never sees">Names, account numbers or payments</td></tr>
+<tr><td>Bank that asks</td><td data-l="Sees">How many other banks flagged that one account, and why</td><td data-l="Never sees">Other banks’ customers or transactions</td></tr>
+<tr><td>Bank asked to trace money</td><td data-l="Sees">The payment that reached its own customer</td><td data-l="Never sees">Accounts further back in the chain</td></tr></tbody></table></div>
+<h2 style="margin-top:56px">What this does not prove</h2><p>The fraud patterns were invented by the project itself, so real results could be better or worse. The banks run inside one program rather than on separate servers. If three banks work together against the rest, they can break the privacy. A warning is a reason to check, never proof of guilt, and nothing here blocks an account by itself.</p></div></section>
+
+<script type="module">
+{
+const D=/*DATA*/null, $=i=>document.getElementById(i), rs=n=>'Rs '+Math.round(n).toLocaleString('en-US'), pct=(x,d=0)=>(100*x).toFixed(d)+'%';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const bankName=a=>D.banks[a.slice(0,3)], isAcc=a=>/^\w{3}\d+$/.test(a), short=a=>bankName(a)+' '+a.slice(-4);
+const hours=h=>h<.98?Math.max(1,Math.round(h*60))+' min':(h<10?h.toFixed(1).replace('.0',''):Math.round(h))+(h<1.05?' hour':' hours');
+const hour1=D.recovery.find(r=>r.hours===1);
+$('head').textContent=`Reported within an hour, ${pct(hour1.network)} of stolen money could still be frozen. One bank alone could freeze ${pct(hour1.one_bank)}.`;
+$('case').innerHTML=D.cases.map((c,i)=>`<option value="${i}">${rs(c.amount)} across ${c.banks} banks</option>`).join('');
+const heldAt=(c,h)=>{const m={[c.first]:c.amount};for(const s of c.steps)if(s.h<=h){m[s.src]-=s.amount;m[s.dst]=(m[s.dst]||0)+s.amount}return m};
+function draw(){
+  const c=D.cases[$('case').value||0],h=24*($('when').value/1000)**2,W=$('trail').clientWidth||900,phone=W<560;
+  const now=heldAt(c,h);let safe=0,gone=0;for(const a in now)isAcc(a)?safe+=Math.max(0,now[a]):gone+=now[a];
+  $('r1').textContent=rs(safe);$('r2').textContent=rs(gone);$('r3').textContent=rs(Math.max(0,now[c.first]));$('whenText').textContent=hours(h);
+  const rows=[c.first];for(const s of c.steps)if(isAcc(s.dst)&&!rows.includes(s.dst))rows.push(s.dst);
+  const L=phone?92:150,R=12,rh=phone?30:34,top=10,H=top+rows.length*rh+rh+34,x=t=>L+(W-L-R)*Math.sqrt(Math.min(t,24)/24),y=a=>top+(isAcc(a)?rows.indexOf(a):rows.length)*rh+rh/2,th=v=>Math.max(1.5,(rh-8)*v/c.amount);
+  let o='';
+  for(const a of [...rows,'CASH']){o+=`<line x1="${L}" x2="${W-R}" y1="${y(a)}" y2="${y(a)}" stroke="var(--line)"/><text x="0" y="${y(a)+4}">${esc(isAcc(a)?(phone?short(a).replace(' Bank',''):short(a)):'Cash')}</text>`}
+  for(const s of c.steps)o+=`<line x1="${x(s.h)}" x2="${x(s.h)}" y1="${y(s.src)}" y2="${y(s.dst)}" stroke="${s.h<=h?'var(--ink)':'var(--ghost)'}" stroke-width="1.5"/>`;
+  for(const a of rows){const cuts=[0,...c.steps.filter(s=>s.src===a||s.dst===a).map(s=>s.h),24];
+    for(let i=0;i<cuts.length-1;i++){const v=heldAt(c,cuts[i])[a]||0;if(v<100)continue;
+      for(const [from,to,col] of [[cuts[i],Math.min(cuts[i+1],h),'var(--hot)'],[Math.max(cuts[i],h),cuts[i+1],'var(--ghost)']])if(to>from)o+=`<rect x="${x(from)}" width="${Math.max(1,x(to)-x(from))}" y="${y(a)-th(v)/2}" height="${th(v)}" fill="${col}"><title>${esc(short(a))}: ${rs(v)}</title></rect>`}}
+  for(const s of c.steps)if(!isAcc(s.dst))o+=`<circle cx="${x(s.h)}" cy="${y('CASH')}" r="${3+7*Math.sqrt(s.amount/c.amount)}" fill="${s.h<=h?'var(--ink)':'var(--ghost)'}"><title>${rs(s.amount)} taken out</title></circle>`;
+  const base=H-26;for(const [t,l] of [[0,'Theft'],[1,'1h'],[4,'4h'],[8,'8h'],[16,'16h'],[24,'24h']])o+=`<line x1="${x(t)}" x2="${x(t)}" y1="${base-4}" y2="${base+3}" stroke="var(--soft)"/><text class="s" x="${x(t)}" y="${base+18}" text-anchor="${t===24?'end':t?'middle':'start'}">${l}</text>`;
+  o+=`<line x1="${x(h)}" x2="${x(h)}" y1="0" y2="${base}" stroke="var(--hot)" stroke-width="2.5"/>`;
+  $('trail').setAttribute('viewBox',`0 0 ${W} ${H}`);$('trail').style.height=H+'px';$('trail').innerHTML=o}
+$('case').onchange=draw;$('when').oninput=draw;const watch=new ResizeObserver(draw);watch.observe($('trail'));draw();
+
+$('payee').innerHTML=D.examples.map((e,i)=>`<option value="${i}">${esc(e.payee)}, ${esc(bankName(e.payee))}</option>`).join('');
+$('bank').innerHTML=Object.entries(D.banks).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('');
+if(D.live)$('ownBox').hidden=$('bankBox').hidden=false;
+function show(r,label){$('verdict').textContent=r.title;$('verdict').className='b'+r.band;$('advice').textContent=r.advice;$('truth').textContent=label?`What the simulator knows: ${label.toLowerCase()}.`:'';$('s1').textContent=r.sent_to_key_holders;$('s2').textContent=r.sent_to_registry;
+  $('s3').textContent=r.flagged_by_others?`${r.flagged_by_others} other bank${r.flagged_by_others>1?'s have':' has'} flagged this account.`:r.flagged_by_own_bank?'Only its own warning; no other bank has flagged this account.':'No other bank has flagged this account.'}
+async function check(ev){ev?.preventDefault();const e=D.examples[$('payee').value||0],typed=$('own').value.trim();if(!D.live)return show(e,e.label);
+  try{const res=await fetch('/api/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bank:$('bank').value,payee:typed||e.payee})}),r=await res.json();if(!res.ok)throw Error(typeof r.detail==='string'?r.detail:'Check the account number.');show(r,typed?'':e.label)}
+  catch(err){$('verdict').textContent='Not checked';$('verdict').className='';$('advice').textContent=err.message;for(const i of ['truth','s1','s2','s3'])$(i).textContent=''}}
+$('form').onsubmit=check;$('payee').onchange=()=>{$('own').value='';check()};show(D.examples[0],D.examples[0].label);
+
+const B=D.benchmark,o=B.own,miss=1-(1-o.network.recall)/(1-o.alone.recall);
+$('resHead').textContent=`Warning each other cuts missed mule accounts by ${miss>.48&&miss<.52?'half':pct(miss)}`;
+$('resNote').textContent=`Average of ${B.seeds.length} simulated worlds, each tested on mule networks the detector had never seen.`;
+$('cmp').innerHTML=[['alone','Each bank alone'],['network','Banks warning each other with Amanat'],['pooled','All data in one place, for comparison only']].map(([k,n])=>`<div><div class="n"><b>${n}</b><span>${pct(o[k].recall)} caught, ${Math.round(o[k].false_flags)} of ${Math.round(o[k].innocent).toLocaleString('en-US')} innocent accounts flagged</span></div><div class="track ${k==='network'?'me':''}"><i style="width:${100*o[k].recall}%"></i></div></div>`).join('');
+const p=B.poison,s=B.santander;
+$('poison').textContent=`We made one bank falsely report 200 innocent accounts in each world. Of ${p.planted.toLocaleString('en-US')} smeared accounts, other banks flagged ${p.planted_flagged}. Wrong flags overall still rose from ${Math.round(o.network.false_flags)} to ${Math.round(p.false_flags)} per world.`;
+$('sant').textContent=`Santander’s open-source generator has no banks, devices or realistic timing. There, banks alone caught ${pct(s.alone.recall)} and warnings gave ${pct(s.network.recall)}. Even pooled data caught only ${pct(s.pooled.recall)}. The gain depends on signals that this data lacks, so real bank data is the test that matters.`;
+}
+</script></body></html>
